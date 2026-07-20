@@ -35,6 +35,12 @@
       --accent: #3987e5;
     }
   }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff;
+    --ink-2: #c3c2b7; --muted: #9b9992; --hairline: #2c2c2a;
+    --ring: rgba(255,255,255,0.10); --good-text: #45c945; --accent: #3987e5;
+  }
   * { box-sizing: border-box; margin: 0; }
   body {
     font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -45,6 +51,7 @@
   header h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
   header .logo { font-size: 22px; }
   header .sub { color: var(--muted); font-size: 13px; width: 100%; }
+  header .theme { margin-left: auto; cursor: pointer; }
   .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
   select, button {
     font: inherit; padding: 8px 14px; border-radius: 8px;
@@ -98,12 +105,15 @@
   .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
   .engine { color: var(--muted); font-size: 12px; margin-top: 10px; }
   .skeleton { color: var(--muted); font-style: italic; }
+  .error { color: var(--critical); padding: 12px; border: 1px solid var(--critical); border-radius: 8px; }
+  @media (max-width: 560px) { body { padding: 16px; } .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <header>
   <span class="logo">🛰️</span>
   <h1>Release Sentinel</h1>
+  <button class="theme" id="theme" type="button" aria-label="Switch color theme">◐ Theme</button>
   <span class="sub">Is this build safe to ship? One verdict, reasoned across CI, code quality, monitoring, tickets, and deploy history.</span>
 </header>
 
@@ -120,7 +130,7 @@
     <div class="verdict-pill" id="verdict"></div>
     <div class="risk">
       <div class="label"><span>Risk score</span><span id="riskNum"></span></div>
-      <div class="track"><div class="fill" id="riskFill"></div></div>
+      <div class="track" id="riskMeter" role="meter" aria-label="Release risk score" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="riskFill"></div></div>
     </div>
     <p class="summary" id="summary"></p>
   </div>
@@ -139,7 +149,11 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const SEV_ICON = { critical: "⛔", high: "▲", medium: "•" };
-const STATUS = (label, cls, icon) => `<span class="badge ${cls}">${icon} ${label}</span>`;
+const VERDICT_ICON = { GO: "✓", GO_WITH_CAUTION: "▲", NO_GO: "⛔" };
+const h = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+const STATUS = (label, cls, icon) => `<span class="badge ${cls}">${h(icon)} ${h(label)}</span>`;
 
 function statusBadge(raw) {
   const s = String(raw).toUpperCase();
@@ -153,30 +167,30 @@ function renderSignals(d) {
   const cards = [];
   cards.push(`<div class="card"><h3>GitHub — diff ${statusBadge(d.github.includesDbMigration ? "DB MIGRATION" : "OK")}</h3>
     <ul>
-      <li><b>${d.github.filesChanged} files</b> · ${d.github.commits} commits · +${d.github.additions}/−${d.github.deletions}</li>
-      ${d.github.hotspots.map(h => `<li>${h.split("/").pop()}</li>`).join("")}
+      <li><b>${h(d.github.filesChanged)} files</b> · ${h(d.github.commits)} commits · +${h(d.github.additions)}/−${h(d.github.deletions)}</li>
+      ${d.github.hotspots.map(path => `<li>${h(path.split("/").pop())}</li>`).join("")}
     </ul></div>`);
-  cards.push(`<div class="card"><h3>TeamCity — build ${d.teamcity.buildId} ${statusBadge(d.teamcity.status)}</h3>
+  cards.push(`<div class="card"><h3>TeamCity — build ${h(d.teamcity.buildId)} ${statusBadge(d.teamcity.status)}</h3>
     <ul>
-      <li>${d.teamcity.statusText}</li>
-      <li>Duration <b>${Math.round(d.teamcity.durationSeconds/60)}m</b> (prev ${Math.round(d.teamcity.previousDurationSeconds/60)}m)</li>
-      ${d.teamcity.mutedTests.map(t => `<li>Muted: ${t.split(".").pop()}</li>`).join("")}
+      <li>${h(d.teamcity.statusText)}</li>
+      <li>Duration <b>${h(Math.round(d.teamcity.durationSeconds/60))}m</b> (prev ${h(Math.round(d.teamcity.previousDurationSeconds/60))}m)</li>
+      ${d.teamcity.mutedTests.map(t => `<li>Muted: ${h(t.split(".").pop())}</li>`).join("")}
     </ul></div>`);
   cards.push(`<div class="card"><h3>SonarQube — quality gate ${statusBadge(d.sonarqube.qualityGate)}</h3>
     <ul>${d.sonarqube.conditions.map(c =>
-      `<li>${c.status === "ERROR" ? "⛔" : "✓"} <b>${c.metric.replace(/_/g, " ")}</b>: ${c.detail ?? c.actual}</li>`).join("")}
+      `<li>${c.status === "ERROR" ? "⛔ Error" : "✓ OK"} — <b>${h(c.metric.replace(/_/g, " "))}</b>: ${h(c.detail ?? c.actual)}</li>`).join("")}
     </ul></div>`);
-  cards.push(`<div class="card"><h3>Datadog — ${d.datadog.service}</h3>
-    <ul>${d.datadog.monitors.map(m => `<li>${statusBadge(m.status)} <b>${m.name}</b><br>${m.detail}</li>`).join("")}
-    ${d.datadog.recentIncidents.map(i => `<li>${statusBadge("ALERT")} <b>${i.id}</b> ${i.title}</li>`).join("")}
+  cards.push(`<div class="card"><h3>Datadog — ${h(d.datadog.service)}</h3>
+    <ul>${d.datadog.monitors.map(m => `<li>${statusBadge(m.status)} <b>${h(m.name)}</b><br>${h(m.detail)}</li>`).join("")}
+    ${d.datadog.recentIncidents.map(i => `<li>${statusBadge("ALERT")} <b>${h(i.id)}</b> ${h(i.title)}</li>`).join("")}
     </ul></div>`);
-  cards.push(`<div class="card"><h3>Jira — fixVersion ${d.jira.fixVersion}</h3>
-    <ul>${d.jira.issues.map(i => `<li>${statusBadge(i.status === "Done" ? "DONE" : i.priority)} <b>${i.key}</b> ${i.summary}</li>`).join("")}
+  cards.push(`<div class="card"><h3>Jira — fixVersion ${h(d.jira.fixVersion)}</h3>
+    <ul>${d.jira.issues.map(i => `<li>${statusBadge(i.status === "Done" ? "DONE" : i.priority)} <b>${h(i.key)}</b> ${h(i.summary)}</li>`).join("")}
     </ul></div>`);
-  cards.push(`<div class="card"><h3>Octopus — ${d.octopus.project}</h3>
+  cards.push(`<div class="card"><h3>Octopus — ${h(d.octopus.project)}</h3>
     <ul>
-      <li>${statusBadge(d.octopus.stagingDeploy.status)} Staging: <b>${d.octopus.stagingDeploy.release}</b></li>
-      ${d.octopus.lastProdDeploys.map(p => `<li>${statusBadge(p.status)} Prod: <b>${p.release}</b>${p.note ? " — " + p.note : ""}</li>`).join("")}
+      <li>${statusBadge(d.octopus.stagingDeploy.status)} Staging: <b>${h(d.octopus.stagingDeploy.release)}</b></li>
+      ${d.octopus.lastProdDeploys.map(p => `<li>${statusBadge(p.status)} Prod: <b>${h(p.release)}</b>${p.note ? " — " + h(p.note) : ""}</li>`).join("")}
     </ul></div>`);
   $("signals").innerHTML = cards.join("");
 }
@@ -184,34 +198,48 @@ function renderSignals(d) {
 async function loadRelease() {
   $("brief").style.display = "none";
   $("signals").innerHTML = '<p class="skeleton">Loading signals…</p>';
-  const d = await (await fetch(`/api/signals/${$("release").value}`)).json();
-  renderSignals(d);
+  try {
+    const response = await fetch(`/api/signals/${encodeURIComponent($("release").value)}`);
+    if (!response.ok) throw new Error(`Signals request failed (${response.status})`);
+    renderSignals(await response.json());
+  } catch (error) {
+    $("signals").innerHTML = `<p class="error">⛔ Could not load signals: ${h(error.message)}</p>`;
+  }
 }
 
 async function assess() {
   const btn = $("assess");
   btn.disabled = true; btn.textContent = "Reasoning…";
   try {
-    const b = await (await fetch(`/api/assess/${$("release").value}`, { method: "POST" })).json();
+    const response = await fetch(`/api/assess/${encodeURIComponent($("release").value)}`, { method: "POST" });
+    if (!response.ok) throw new Error(`Assessment request failed (${response.status})`);
+    const b = await response.json();
     $("verdict").className = `verdict-pill ${b.verdict}`;
-    $("verdict").textContent = b.verdict.replace(/_/g, " ");
+    $("verdict").textContent = `${VERDICT_ICON[b.verdict] ?? "◆"} ${b.verdict.replace(/_/g, " ")}`;
     $("riskNum").textContent = `${b.riskScore} / 100`;
     const fill = $("riskFill");
     fill.style.width = `${b.riskScore}%`;
     fill.style.background = b.riskScore >= 60 ? "var(--critical)" : b.riskScore >= 30 ? "var(--warning)" : "var(--good)";
+    $("riskMeter").setAttribute("aria-valuenow", b.riskScore);
     $("summary").textContent = b.summary;
     $("blockers").innerHTML = b.blockers.length
       ? b.blockers.map(x => `<div class="blocker">
           ${STATUS(x.severity, x.severity === "critical" ? "critical" : x.severity === "high" ? "serious" : "warning", SEV_ICON[x.severity] ?? "•")}
-          <div><div class="body"><b>${x.source}:</b> ${x.evidence}</div><div class="rec">→ ${x.recommendation}</div></div>
+          <div><div class="body"><b>${h(x.source)}:</b> ${h(x.evidence)}</div><div class="rec">→ ${h(x.recommendation)}</div></div>
         </div>`).join("")
       : '<p class="summary">No blocking signals found.</p>';
     $("whatChanged").textContent = b.whatChanged;
     $("rollback").textContent = b.rollbackPlan;
-    $("whoToAsk").innerHTML = b.whoToAsk.map(w => `<li>${w}</li>`).join("");
+    $("whoToAsk").innerHTML = b.whoToAsk.map(w => `<li>${h(w)}</li>`).join("");
     $("engine").textContent = `Reasoning engine: ${b.engine}`;
     $("brief").style.display = "block";
     $("brief").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (error) {
+    $("brief").style.display = "block";
+    $("verdict").className = "verdict-pill NO_GO";
+    $("verdict").textContent = "⛔ ASSESSMENT ERROR";
+    $("summary").textContent = `Could not assess this release: ${error.message}`;
+    $("blockers").innerHTML = '<p class="error">⛔ No verdict was produced. Retry after checking the server.</p>';
   } finally {
     btn.disabled = false; btn.textContent = "Assess release";
   }
@@ -222,6 +250,11 @@ async function assess() {
   $("release").innerHTML = releases.map(r => `<option value="${r.id}">${r.name} (${r.build})</option>`).join("");
   $("release").addEventListener("change", loadRelease);
   $("assess").addEventListener("click", assess);
+  $("theme").addEventListener("click", () => {
+    const root = document.documentElement;
+    const isDark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    root.dataset.theme = isDark ? "light" : "dark";
+  });
   await loadRelease();
 })();
 </script>
