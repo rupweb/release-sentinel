@@ -1,0 +1,73 @@
+{
+  "release": {
+    "id": "rel-2.14.1",
+    "name": "payments-api v2.14.1",
+    "candidateBuild": "#4846",
+    "targetEnvironment": "Production",
+    "requestedBy": "L. Navarro",
+    "scheduledWindow": "2026-07-24T18:00:00Z"
+  },
+  "github": {
+    "compareUrl": "https://github.com/aurorafx/payments-api/compare/v2.14.0...v2.14.1",
+    "filesChanged": 14,
+    "additions": 486,
+    "deletions": 172,
+    "commits": 7,
+    "hotspots": [
+      "src/PaymentService/BeneficiaryValidation.cs",
+      "src/PaymentService/PaymentsController.cs",
+      "src/PaymentService/Migrations/20260722_AddBeneficiaryIndex.cs"
+    ],
+    "includesDbMigration": true,
+    "notableCommits": [
+      { "sha": "a816d2e", "message": "Cache beneficiary validation results", "author": "srahman" },
+      { "sha": "e9b4021", "message": "Add beneficiary lookup index", "author": "lmartin" }
+    ]
+  },
+  "teamcity": {
+    "buildId": 4846,
+    "buildTypeId": "PaymentsApi_Release",
+    "status": "SUCCESS",
+    "statusText": "Tests passed: 1863, muted: 1",
+    "webUrl": "https://teamcity.aurora.internal/viewLog.html?buildId=4846",
+    "mutedTests": [
+      "LegacySwiftParserTests.Accepts_Pre2019_Address_Format"
+    ],
+    "durationSeconds": 1044,
+    "previousDurationSeconds": 1012
+  },
+  "sonarqube": {
+    "projectKey": "aurorafx_payments-api",
+    "qualityGate": "FAILED",
+    "conditions": [
+      { "metric": "new_vulnerabilities", "status": "OK", "actual": 0, "threshold": 0, "detail": "No new vulnerabilities" },
+      { "metric": "new_coverage", "status": "ERROR", "actual": 74.8, "threshold": 80.0, "detail": "Coverage on new code 74.8%; cache expiry paths are not covered" },
+      { "metric": "new_code_smells", "status": "OK", "actual": 4, "threshold": 50, "detail": "4 minor smells" }
+    ]
+  },
+  "datadog": {
+    "service": "payments-api",
+    "monitors": [
+      { "name": "payments-api error rate", "status": "OK", "detail": "5xx rate 0.3%, at baseline" },
+      { "name": "beneficiary validation p95 latency", "status": "WARN", "detail": "p95 510ms vs 430ms baseline during staging soak" },
+      { "name": "settlement queue depth", "status": "OK", "detail": "Within normal range" }
+    ],
+    "recentIncidents": []
+  },
+  "jira": {
+    "fixVersion": "2.14.1",
+    "issues": [
+      { "key": "PAY-1871", "type": "Story", "priority": "Major", "status": "Done", "summary": "Cache beneficiary validation results" },
+      { "key": "PAY-1880", "type": "Task", "priority": "Major", "status": "In Review", "summary": "Document cache invalidation alert thresholds" }
+    ]
+  },
+  "octopus": {
+    "project": "Payments API",
+    "stagingDeploy": { "release": "2.14.1-rc2", "status": "Success", "deployedAt": "2026-07-23T20:15:00Z" },
+    "lastProdDeploys": [
+      { "release": "2.14.0", "status": "Success", "deployedAt": "2026-07-21T18:06:00Z" },
+      { "release": "2.13.2", "status": "Success", "deployedAt": "2026-07-10T18:05:00Z" }
+    ],
+    "runbooks": ["Rollback Payments API", "Flush beneficiary validation cache"]
+  }
+}
