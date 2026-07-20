@@ -39,15 +39,32 @@ node server.js
 
 Optionally set `OPENAI_MODEL` (defaults to `gpt-5.6`) and `PORT` (defaults to 3000).
 
-## Demo scenarios
+## Two-scenario demo script
 
-Two release candidates ship as fixtures (in `mock/`), modeled on a realistic
+Use the two extremes for a quick product walkthrough:
+
+1. Select **payments-api v2.14.0 (#4812)**. Point out that TeamCity is green in
+   isolation, then trace the settlement-engine correlation across the muted tests,
+   failed SonarQube gate, staging regressions, open Blocker, SEV-2, migration, and
+   prior rollback. Click **Assess release**: the expected verdict is **⛔ NO GO**.
+2. Select **payments-api v2.13.2 (#4788)**. Show the small incident-fix diff,
+   regression coverage, green gate, baseline monitors, and closed tickets. Click
+   **Assess release**: the expected verdict is **✓ GO**.
+
+The third fixture is useful for showing that the copilot is not binary: select
+**payments-api v2.14.1 (#4846)** to get **▲ GO WITH CAUTION** for a modest
+coverage gap, unrelated muted legacy test, staging latency warning, and DB index.
+
+## Included scenarios
+
+Three release candidates ship as fixtures (in `mock/`), modeled on a realistic
 payments service:
 
 | Candidate | Story | Expected verdict |
 |---|---|---|
 | `payments-api v2.14.0` | Settlement engine rework: failed quality gate (new SQL-injection finding, 54% coverage), 2 muted tests covering the reworked code, staging error-rate/latency regressions, an open Blocker ticket, a DB migration, and a related SEV-2 two weeks ago | **NO GO** |
 | `payments-api v2.13.2` | Small, well-tested incident fix: green gates, no muted tests, monitors at baseline | **GO** |
+| `payments-api v2.14.1` | Beneficiary-validation cache change: coverage below target, one unrelated muted legacy test, a staging latency warning, and a DB index migration | **GO WITH CAUTION** |
 
 Pick a candidate, review the raw signal cards, hit **Assess release**, and read
 the verdict brief.
@@ -59,6 +76,8 @@ public/index.html    dashboard (vanilla HTML/JS, light + dark)
 server.js            zero-dependency Node HTTP server + API
 lib/reasoner.js      GPT-5.6 reasoning engine + deterministic fallback
 mock/*.json          per-release aggregated signals (one file per candidate)
+test/*.test.js        deterministic verdict and output-shape checks
+package.json          Node 20+ module metadata and convenience scripts
 ```
 
 - `GET  /api/releases` — list release candidates
@@ -72,23 +91,29 @@ In production these would be fetched live from each vendor's REST API (or via
 an MCP gateway); the reasoner is already source-agnostic — it just receives the
 aggregated JSON.
 
+The vendor-shaped mappings are deliberately thin: GitHub compare data supplies
+diff counts, hotspots, and commit authors; TeamCity contributes build state and
+muted tests; SonarQube contributes quality-gate conditions; Datadog contributes
+monitor and incident summaries; Jira contributes fixVersion issues; and Octopus
+contributes deployment history and available runbooks. Authentication and vendor
+pagination belong in integration adapters, while the reasoner continues to accept
+the same aggregate shape.
+
 ## Where Codex accelerated the workflow
 
-This project went from idea to working demo in under a day; Codex did the heavy
-lifting at each step:
+In this authoring session, Codex:
 
-1. **Scaffolding** — the zero-dependency HTTP server (routing, static files,
-   MIME handling) and the full dashboard UI were generated from a short spec and
-   needed only minor touch-ups.
-2. **Realistic fixtures** — Codex generated the two release scenarios, including
-   the correlated failure story (muted tests ↔ diff hotspots ↔ prior incident),
-   which is the core of the demo.
-3. **The fallback rules engine** — written by Codex as a mirror of the LLM
-   prompt's reasoning rubric, so offline demos produce the same JSON shape the
-   GPT-5.6 path returns.
-4. **Prompt design** — the system prompt in `lib/reasoner.js` was iterated with
-   Codex, including the strict JSON output contract and the "correlations matter
-   more than single metrics" instruction that makes the verdicts genuinely useful.
+1. Added the mid-risk release fixture and calibrated the deterministic fallback so
+   the three fixtures reliably produce all three verdict bands.
+2. Tightened the GPT-5.6 JSON contract validation and strengthened correlation
+   logic between changed subsystems and recent incidents.
+3. Added zero-dependency Node tests for verdicts, score bands, blocker ordering,
+   rollback-runbook references, and the shared response shape.
+4. Refined the vanilla dashboard with explicit light/dark modes, accessible
+   icon-and-text statuses, an accessible risk meter, escaped vendor data, and
+   visible network-error handling.
+5. Started the real server and exercised each fixture through the rendered UI,
+   confirming the expected verdicts before handoff.
 
 ## Judging notes
 

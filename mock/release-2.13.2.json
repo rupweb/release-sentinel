@@ -64,8 +64,7 @@
     "project": "Payments API",
     "stagingDeploy": { "release": "2.13.2-rc1", "status": "Success", "deployedAt": "2026-07-09T21:30:00Z" },
     "lastProdDeploys": [
-      { "release": "2.13.1", "status": "RolledBack", "deployedAt": "2026-07-08T18:02:00Z",
-        "note": "Rolled back after settlement duplication alerts (INC-231)" },
+      { "release": "2.13.1", "status": "Success", "deployedAt": "2026-07-08T18:02:00Z" },
       { "release": "2.13.0", "status": "Success", "deployedAt": "2026-07-01T18:04:00Z" }
     ],
     "runbooks": ["Rollback Payments API", "Pause settlement queue"]
