@@ -1,0 +1,88 @@
+{
+  "release": {
+    "id": "rel-2.14.0",
+    "name": "payments-api v2.14.0",
+    "candidateBuild": "#4812",
+    "targetEnvironment": "Production",
+    "requestedBy": "R. Webster",
+    "scheduledWindow": "2026-07-21T18:00:00Z"
+  },
+  "github": {
+    "compareUrl": "https://github.com/milltech/payments-api/compare/v2.13.2...v2.14.0",
+    "filesChanged": 47,
+    "additions": 2841,
+    "deletions": 903,
+    "commits": 23,
+    "hotspots": [
+      "src/PaymentService/SettlementEngine.cs",
+      "src/PaymentService/Migrations/20260718_AddSettlementLedger.cs",
+      "src/Shared/CurrencyRounding.cs"
+    ],
+    "includesDbMigration": true,
+    "notableCommits": [
+      { "sha": "9f31c2a", "message": "Rework settlement batching to reduce SWIFT fees", "author": "dchen" },
+      { "sha": "44be07d", "message": "Add settlement ledger table + backfill migration", "author": "rwebster" },
+      { "sha": "b7a90e1", "message": "Hotfix: rounding on JPY crosses (temporary)", "author": "dchen" }
+    ]
+  },
+  "teamcity": {
+    "buildId": 4812,
+    "buildTypeId": "PaymentsApi_Release",
+    "status": "SUCCESS",
+    "statusText": "Tests passed: 1841, muted: 6",
+    "webUrl": "https://teamcity.milltech.local/viewLog.html?buildId=4812",
+    "mutedTests": [
+      "SettlementEngineTests.Batch_Dedupe_Under_Concurrent_Load",
+      "SettlementEngineTests.Ledger_Backfill_Is_Idempotent"
+    ],
+    "durationSeconds": 1418,
+    "previousDurationSeconds": 942
+  },
+  "sonarqube": {
+    "projectKey": "milltech_payments-api",
+    "qualityGate": "FAILED",
+    "conditions": [
+      { "metric": "new_vulnerabilities", "status": "ERROR", "actual": 1, "threshold": 0,
+        "detail": "SQL string concatenation in SettlementLedgerRepository.cs:88 (S3649, CRITICAL)" },
+      { "metric": "new_coverage", "status": "ERROR", "actual": 54.2, "threshold": 80.0,
+        "detail": "Coverage on new code 54.2% — SettlementEngine changes largely untested" },
+      { "metric": "new_code_smells", "status": "OK", "actual": 11, "threshold": 50 }
+    ]
+  },
+  "datadog": {
+    "service": "payments-api",
+    "monitors": [
+      { "name": "payments-api error rate", "status": "WARN",
+        "detail": "5xx rate 1.9% (baseline 0.3%) since staging deploy of #4812" },
+      { "name": "payments-api p95 latency", "status": "WARN",
+        "detail": "p95 640ms vs baseline 455ms on /settlements endpoints (staging)" },
+      { "name": "settlement queue depth", "status": "OK", "detail": "Within normal range" }
+    ],
+    "recentIncidents": [
+      { "id": "INC-231", "title": "Duplicate settlement instructions sent to custodian",
+        "severity": "SEV-2", "status": "resolved", "resolvedAt": "2026-07-15T09:40:00Z",
+        "note": "Root cause overlapped with settlement batching code now being reworked in this release" }
+    ]
+  },
+  "jira": {
+    "fixVersion": "2.14.0",
+    "issues": [
+      { "key": "PAY-1847", "type": "Bug", "priority": "Blocker", "status": "In Progress",
+        "summary": "Intermittent settlement duplication under concurrent batch upload" },
+      { "key": "PAY-1852", "type": "Bug", "priority": "Critical", "status": "Open",
+        "summary": "JPY rounding hotfix needs permanent fix before month-end" },
+      { "key": "PAY-1799", "type": "Story", "priority": "Major", "status": "Done",
+        "summary": "Settlement batching rework to reduce SWIFT fees" }
+    ]
+  },
+  "octopus": {
+    "project": "Payments API",
+    "stagingDeploy": { "release": "2.14.0-rc3", "status": "Success", "deployedAt": "2026-07-19T22:10:00Z" },
+    "lastProdDeploys": [
+      { "release": "2.13.2", "status": "Success", "deployedAt": "2026-07-10T18:05:00Z" },
+      { "release": "2.13.1", "status": "RolledBack", "deployedAt": "2026-07-08T18:02:00Z",
+        "note": "Rolled back after settlement duplication alerts (INC-231)" }
+    ],
+    "runbooks": ["Rollback Payments API", "Pause settlement queue"]
+  }
+}

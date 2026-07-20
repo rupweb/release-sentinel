@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release Sentinel</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --hairline: #e1e0d9;
+    --ring: rgba(11,11,11,0.10);
+    --good: #0ca30c;
+    --good-text: #006300;
+    --warning: #fab219;
+    --serious: #ec835a;
+    --critical: #d03b3b;
+    --accent: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #ffffff;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --hairline: #2c2c2a;
+      --ring: rgba(255,255,255,0.10);
+      --good-text: #0ca30c;
+      --accent: #3987e5;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page); color: var(--ink);
+    padding: 24px; max-width: 1100px; margin: 0 auto;
+  }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  header h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+  header .logo { font-size: 22px; }
+  header .sub { color: var(--muted); font-size: 13px; width: 100%; }
+  .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  select, button {
+    font: inherit; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--ring); background: var(--surface); color: var(--ink);
+  }
+  button.primary {
+    background: var(--accent); border-color: transparent; color: #fff;
+    font-weight: 600; cursor: pointer;
+  }
+  button.primary:disabled { opacity: .55; cursor: wait; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--ring); border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card h3 { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .card ul { list-style: none; }
+  .card li { padding: 4px 0; border-top: 1px solid var(--hairline); color: var(--ink-2); }
+  .card li:first-child { border-top: 0; }
+  .card li b { color: var(--ink); font-weight: 600; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 650; letter-spacing: .03em;
+    padding: 2px 8px; border-radius: 999px; text-transform: none;
+  }
+  .badge.good     { color: var(--good-text); background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .badge.warning  { color: var(--ink); background: color-mix(in srgb, var(--warning) 22%, transparent); }
+  .badge.serious  { color: var(--ink); background: color-mix(in srgb, var(--serious) 22%, transparent); }
+  .badge.critical { color: var(--critical); background: color-mix(in srgb, var(--critical) 14%, transparent); }
+  /* verdict brief */
+  #brief { margin-top: 20px; display: none; }
+  .verdict-head {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 18px; border-radius: 12px; border: 1px solid var(--ring);
+    background: var(--surface); margin-bottom: 12px;
+  }
+  .verdict-pill { font-size: 18px; font-weight: 750; padding: 8px 18px; border-radius: 10px; }
+  .verdict-pill.GO { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good-text); }
+  .verdict-pill.GO_WITH_CAUTION { background: color-mix(in srgb, var(--warning) 25%, transparent); color: var(--ink); }
+  .verdict-pill.NO_GO { background: color-mix(in srgb, var(--critical) 15%, transparent); color: var(--critical); }
+  .risk { flex: 1; min-width: 220px; }
+  .risk .label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .risk .track { height: 8px; border-radius: 4px; background: var(--hairline); overflow: hidden; }
+  .risk .fill { height: 100%; border-radius: 4px; transition: width .5s ease; }
+  .summary { color: var(--ink-2); width: 100%; }
+  .blocker { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--hairline); }
+  .blocker:first-of-type { border-top: 0; }
+  .blocker .body { color: var(--ink-2); }
+  .blocker .body b { color: var(--ink); }
+  .blocker .rec { color: var(--muted); font-size: 13px; }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+  .engine { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .skeleton { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">🛰️</span>
+  <h1>Release Sentinel</h1>
+  <span class="sub">Is this build safe to ship? One verdict, reasoned across CI, code quality, monitoring, tickets, and deploy history.</span>
+</header>
+
+<div class="controls">
+  <label for="release" style="color:var(--muted)">Release candidate</label>
+  <select id="release"></select>
+  <button class="primary" id="assess">Assess release</button>
+</div>
+
+<div class="grid" id="signals"></div>
+
+<section id="brief">
+  <div class="verdict-head">
+    <div class="verdict-pill" id="verdict"></div>
+    <div class="risk">
+      <div class="label"><span>Risk score</span><span id="riskNum"></span></div>
+      <div class="track"><div class="fill" id="riskFill"></div></div>
+    </div>
+    <p class="summary" id="summary"></p>
+  </div>
+  <div class="card">
+    <h3>Blockers &amp; signals to review</h3>
+    <div id="blockers"></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><h3>What changed</h3><p class="summary" id="whatChanged"></p></div>
+    <div class="card"><h3>Rollback plan</h3><p class="summary" id="rollback"></p></div>
+    <div class="card"><h3>Who to ask</h3><ul id="whoToAsk"></ul></div>
+  </div>
+  <p class="engine" id="engine"></p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SEV_ICON = { critical: "⛔", high: "▲", medium: "•" };
+const STATUS = (label, cls, icon) => `<span class="badge ${cls}">${icon} ${label}</span>`;
+
+function statusBadge(raw) {
+  const s = String(raw).toUpperCase();
+  if (["SUCCESS", "PASSED", "OK", "DONE"].includes(s)) return STATUS(s, "good", "✓");
+  if (["WARN", "IN PROGRESS"].includes(s)) return STATUS(s, "warning", "▲");
+  if (["FAILED", "ERROR", "ALERT", "BLOCKER", "ROLLEDBACK"].includes(s)) return STATUS(s, "critical", "⛔");
+  return STATUS(s, "serious", "◆");
+}
+
+function renderSignals(d) {
+  const cards = [];
+  cards.push(`<div class="card"><h3>GitHub — diff ${statusBadge(d.github.includesDbMigration ? "DB MIGRATION" : "OK")}</h3>
+    <ul>
+      <li><b>${d.github.filesChanged} files</b> · ${d.github.commits} commits · +${d.github.additions}/−${d.github.deletions}</li>
+      ${d.github.hotspots.map(h => `<li>${h.split("/").pop()}</li>`).join("")}
+    </ul></div>`);
+  cards.push(`<div class="card"><h3>TeamCity — build ${d.teamcity.buildId} ${statusBadge(d.teamcity.status)}</h3>
+    <ul>
+      <li>${d.teamcity.statusText}</li>
+      <li>Duration <b>${Math.round(d.teamcity.durationSeconds/60)}m</b> (prev ${Math.round(d.teamcity.previousDurationSeconds/60)}m)</li>
+      ${d.teamcity.mutedTests.map(t => `<li>Muted: ${t.split(".").pop()}</li>`).join("")}
+    </ul></div>`);
+  cards.push(`<div class="card"><h3>SonarQube — quality gate ${statusBadge(d.sonarqube.qualityGate)}</h3>
+    <ul>${d.sonarqube.conditions.map(c =>
+      `<li>${c.status === "ERROR" ? "⛔" : "✓"} <b>${c.metric.replace(/_/g, " ")}</b>: ${c.detail ?? c.actual}</li>`).join("")}
+    </ul></div>`);
+  cards.push(`<div class="card"><h3>Datadog — ${d.datadog.service}</h3>
+    <ul>${d.datadog.monitors.map(m => `<li>${statusBadge(m.status)} <b>${m.name}</b><br>${m.detail}</li>`).join("")}
+    ${d.datadog.recentIncidents.map(i => `<li>${statusBadge("ALERT")} <b>${i.id}</b> ${i.title}</li>`).join("")}
+    </ul></div>`);
+  cards.push(`<div class="card"><h3>Jira — fixVersion ${d.jira.fixVersion}</h3>
+    <ul>${d.jira.issues.map(i => `<li>${statusBadge(i.status === "Done" ? "DONE" : i.priority)} <b>${i.key}</b> ${i.summary}</li>`).join("")}
+    </ul></div>`);
+  cards.push(`<div class="card"><h3>Octopus — ${d.octopus.project}</h3>
+    <ul>
+      <li>${statusBadge(d.octopus.stagingDeploy.status)} Staging: <b>${d.octopus.stagingDeploy.release}</b></li>
+      ${d.octopus.lastProdDeploys.map(p => `<li>${statusBadge(p.status)} Prod: <b>${p.release}</b>${p.note ? " — " + p.note : ""}</li>`).join("")}
+    </ul></div>`);
+  $("signals").innerHTML = cards.join("");
+}
+
+async function loadRelease() {
+  $("brief").style.display = "none";
+  $("signals").innerHTML = '<p class="skeleton">Loading signals…</p>';
+  const d = await (await fetch(`/api/signals/${$("release").value}`)).json();
+  renderSignals(d);
+}
+
+async function assess() {
+  const btn = $("assess");
+  btn.disabled = true; btn.textContent = "Reasoning…";
+  try {
+    const b = await (await fetch(`/api/assess/${$("release").value}`, { method: "POST" })).json();
+    $("verdict").className = `verdict-pill ${b.verdict}`;
+    $("verdict").textContent = b.verdict.replace(/_/g, " ");
+    $("riskNum").textContent = `${b.riskScore} / 100`;
+    const fill = $("riskFill");
+    fill.style.width = `${b.riskScore}%`;
+    fill.style.background = b.riskScore >= 60 ? "var(--critical)" : b.riskScore >= 30 ? "var(--warning)" : "var(--good)";
+    $("summary").textContent = b.summary;
+    $("blockers").innerHTML = b.blockers.length
+      ? b.blockers.map(x => `<div class="blocker">
+          ${STATUS(x.severity, x.severity === "critical" ? "critical" : x.severity === "high" ? "serious" : "warning", SEV_ICON[x.severity] ?? "•")}
+          <div><div class="body"><b>${x.source}:</b> ${x.evidence}</div><div class="rec">→ ${x.recommendation}</div></div>
+        </div>`).join("")
+      : '<p class="summary">No blocking signals found.</p>';
+    $("whatChanged").textContent = b.whatChanged;
+    $("rollback").textContent = b.rollbackPlan;
+    $("whoToAsk").innerHTML = b.whoToAsk.map(w => `<li>${w}</li>`).join("");
+    $("engine").textContent = `Reasoning engine: ${b.engine}`;
+    $("brief").style.display = "block";
+    $("brief").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } finally {
+    btn.disabled = false; btn.textContent = "Assess release";
+  }
+}
+
+(async function init() {
+  const releases = await (await fetch("/api/releases")).json();
+  $("release").innerHTML = releases.map(r => `<option value="${r.id}">${r.name} (${r.build})</option>`).join("");
+  $("release").addEventListener("change", loadRelease);
+  $("assess").addEventListener("click", assess);
+  await loadRelease();
+})();
+</script>
+</body>
+</html>

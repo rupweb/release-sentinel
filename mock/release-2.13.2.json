@@ -1,0 +1,73 @@
+{
+  "release": {
+    "id": "rel-2.13.2",
+    "name": "payments-api v2.13.2",
+    "candidateBuild": "#4788",
+    "targetEnvironment": "Production",
+    "requestedBy": "R. Webster",
+    "scheduledWindow": "2026-07-10T18:00:00Z"
+  },
+  "github": {
+    "compareUrl": "https://github.com/milltech/payments-api/compare/v2.13.1...v2.13.2",
+    "filesChanged": 6,
+    "additions": 214,
+    "deletions": 58,
+    "commits": 4,
+    "hotspots": [
+      "src/PaymentService/SettlementBatcher.cs",
+      "src/PaymentService/Idempotency/InstructionKey.cs"
+    ],
+    "includesDbMigration": false,
+    "notableCommits": [
+      { "sha": "c11d3f0", "message": "Fix: make settlement instruction dispatch idempotent (INC-231)", "author": "rwebster" },
+      { "sha": "2e8a44b", "message": "Add regression tests for duplicate instruction scenario", "author": "rwebster" }
+    ]
+  },
+  "teamcity": {
+    "buildId": 4788,
+    "buildTypeId": "PaymentsApi_Release",
+    "status": "SUCCESS",
+    "statusText": "Tests passed: 1836, muted: 0",
+    "webUrl": "https://teamcity.milltech.local/viewLog.html?buildId=4788",
+    "mutedTests": [],
+    "durationSeconds": 951,
+    "previousDurationSeconds": 940
+  },
+  "sonarqube": {
+    "projectKey": "milltech_payments-api",
+    "qualityGate": "PASSED",
+    "conditions": [
+      { "metric": "new_vulnerabilities", "status": "OK", "actual": 0, "threshold": 0, "detail": "No new vulnerabilities" },
+      { "metric": "new_coverage", "status": "OK", "actual": 91.4, "threshold": 80.0, "detail": "Coverage on new code 91.4%" },
+      { "metric": "new_code_smells", "status": "OK", "actual": 2, "threshold": 50, "detail": "2 minor smells" }
+    ]
+  },
+  "datadog": {
+    "service": "payments-api",
+    "monitors": [
+      { "name": "payments-api error rate", "status": "OK", "detail": "5xx rate 0.2%, at baseline" },
+      { "name": "payments-api p95 latency", "status": "OK", "detail": "p95 448ms, at baseline" },
+      { "name": "settlement queue depth", "status": "OK", "detail": "Within normal range" }
+    ],
+    "recentIncidents": []
+  },
+  "jira": {
+    "fixVersion": "2.13.2",
+    "issues": [
+      { "key": "PAY-1830", "type": "Bug", "priority": "Critical", "status": "Done",
+        "summary": "Duplicate settlement instructions sent to custodian (INC-231 fix)" },
+      { "key": "PAY-1833", "type": "Task", "priority": "Major", "status": "Done",
+        "summary": "Regression coverage for instruction idempotency" }
+    ]
+  },
+  "octopus": {
+    "project": "Payments API",
+    "stagingDeploy": { "release": "2.13.2-rc1", "status": "Success", "deployedAt": "2026-07-09T21:30:00Z" },
+    "lastProdDeploys": [
+      { "release": "2.13.1", "status": "RolledBack", "deployedAt": "2026-07-08T18:02:00Z",
+        "note": "Rolled back after settlement duplication alerts (INC-231)" },
+      { "release": "2.13.0", "status": "Success", "deployedAt": "2026-07-01T18:04:00Z" }
+    ],
+    "runbooks": ["Rollback Payments API", "Pause settlement queue"]
+  }
+}
