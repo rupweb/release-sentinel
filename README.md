@@ -68,8 +68,8 @@ mock/*.json          per-release aggregated signals (one file per candidate)
 **Swapping mocks for real integrations:** each `mock/*.json` file has one
 top-level key per source (`github`, `teamcity`, `sonarqube`, `datadog`, `jira`,
 `octopus`), matching what each vendor's REST API returns after a thin mapping.
-In production these would be fetched live (we run all six behind an MCP gateway
-internally); the reasoner is already source-agnostic — it just receives the
+In production these would be fetched live from each vendor's REST API (or via
+an MCP gateway); the reasoner is already source-agnostic — it just receives the
 aggregated JSON.
 
 ## Where Codex accelerated the workflow

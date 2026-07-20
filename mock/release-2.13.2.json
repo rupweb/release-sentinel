@@ -4,11 +4,11 @@
     "name": "payments-api v2.13.2",
     "candidateBuild": "#4788",
     "targetEnvironment": "Production",
-    "requestedBy": "R. Webster",
+    "requestedBy": "M. Osei",
     "scheduledWindow": "2026-07-10T18:00:00Z"
   },
   "github": {
-    "compareUrl": "https://github.com/milltech/payments-api/compare/v2.13.1...v2.13.2",
+    "compareUrl": "https://github.com/aurorafx/payments-api/compare/v2.13.1...v2.13.2",
     "filesChanged": 6,
     "additions": 214,
     "deletions": 58,
@@ -19,8 +19,8 @@
     ],
     "includesDbMigration": false,
     "notableCommits": [
-      { "sha": "c11d3f0", "message": "Fix: make settlement instruction dispatch idempotent (INC-231)", "author": "rwebster" },
-      { "sha": "2e8a44b", "message": "Add regression tests for duplicate instruction scenario", "author": "rwebster" }
+      { "sha": "c11d3f0", "message": "Fix: make settlement instruction dispatch idempotent (INC-231)", "author": "jpark" },
+      { "sha": "2e8a44b", "message": "Add regression tests for duplicate instruction scenario", "author": "jpark" }
     ]
   },
   "teamcity": {
@@ -28,13 +28,13 @@
     "buildTypeId": "PaymentsApi_Release",
     "status": "SUCCESS",
     "statusText": "Tests passed: 1836, muted: 0",
-    "webUrl": "https://teamcity.milltech.local/viewLog.html?buildId=4788",
+    "webUrl": "https://teamcity.aurora.internal/viewLog.html?buildId=4788",
     "mutedTests": [],
     "durationSeconds": 951,
     "previousDurationSeconds": 940
   },
   "sonarqube": {
-    "projectKey": "milltech_payments-api",
+    "projectKey": "aurorafx_payments-api",
     "qualityGate": "PASSED",
     "conditions": [
       { "metric": "new_vulnerabilities", "status": "OK", "actual": 0, "threshold": 0, "detail": "No new vulnerabilities" },

@@ -4,11 +4,11 @@
     "name": "payments-api v2.14.0",
     "candidateBuild": "#4812",
     "targetEnvironment": "Production",
-    "requestedBy": "R. Webster",
+    "requestedBy": "M. Osei",
     "scheduledWindow": "2026-07-21T18:00:00Z"
   },
   "github": {
-    "compareUrl": "https://github.com/milltech/payments-api/compare/v2.13.2...v2.14.0",
+    "compareUrl": "https://github.com/aurorafx/payments-api/compare/v2.13.2...v2.14.0",
     "filesChanged": 47,
     "additions": 2841,
     "deletions": 903,
@@ -21,7 +21,7 @@
     "includesDbMigration": true,
     "notableCommits": [
       { "sha": "9f31c2a", "message": "Rework settlement batching to reduce SWIFT fees", "author": "dchen" },
-      { "sha": "44be07d", "message": "Add settlement ledger table + backfill migration", "author": "rwebster" },
+      { "sha": "44be07d", "message": "Add settlement ledger table + backfill migration", "author": "jpark" },
       { "sha": "b7a90e1", "message": "Hotfix: rounding on JPY crosses (temporary)", "author": "dchen" }
     ]
   },
@@ -30,7 +30,7 @@
     "buildTypeId": "PaymentsApi_Release",
     "status": "SUCCESS",
     "statusText": "Tests passed: 1841, muted: 6",
-    "webUrl": "https://teamcity.milltech.local/viewLog.html?buildId=4812",
+    "webUrl": "https://teamcity.aurora.internal/viewLog.html?buildId=4812",
     "mutedTests": [
       "SettlementEngineTests.Batch_Dedupe_Under_Concurrent_Load",
       "SettlementEngineTests.Ledger_Backfill_Is_Idempotent"
@@ -39,7 +39,7 @@
     "previousDurationSeconds": 942
   },
   "sonarqube": {
-    "projectKey": "milltech_payments-api",
+    "projectKey": "aurorafx_payments-api",
     "qualityGate": "FAILED",
     "conditions": [
       { "metric": "new_vulnerabilities", "status": "ERROR", "actual": 1, "threshold": 0,
